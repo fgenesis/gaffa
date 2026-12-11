@@ -2,8 +2,6 @@
 ### unknown method
 var a = [1]
 a:nope()
-### method of an any whose value isn't known
-func f(any x) return x:len()
 ### method of an optional
 string? s := "a"
 uint n = s:len()

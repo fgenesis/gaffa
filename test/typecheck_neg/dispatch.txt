@@ -1,0 +1,27 @@
+-- Calling a method of an 'any' (picked at runtime by the value's type): errors
+### no type has the method here
+func f(any a) return a:nope()
+### method of an any? needs an unwrap
+func f(any? a) return a:len()
+### none of the methods takes the arguments
+func f(any a) return a:len(1)
+### methods return different numbers of values
+func uint:len() -> uint, uint return self, self
+func f(any a) return a:len()
+### result doesn't fit
+func f(any a) -> string return a:len()
+### variadic arguments
+func uint:add(uint n) -> uint return self + n
+func f(any a, uint ...) return a:add(...)
+### method provided by two imports
+import __testmod(1)
+import __testmod(2)
+func f(any a) return a:tns()
+### only a non-function of that name
+import __testmod(1)
+func f(any a) return a:tns()
+### local method out of scope
+{
+    func uint:twice() -> uint return self + self
+}
+func f(any a) return a:twice()

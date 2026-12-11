@@ -25,6 +25,11 @@ public:
     void addToNamespace(GC& gc, Type ns, sref key, const Val& val);
     const Val *lookupInNamespace(Type ns, sref key) const;
 
+    // Calls f for every entry 'key' in any namespace (not the plain symbols), in this table only (not via next).
+    // For finding every type that has a method of some name.
+    typedef void (*NamespaceVisitor)(void *ud, Type ns, const Val& val);
+    void visitNamespaced(sref key, NamespaceVisitor f, void *ud) const;
+
     // Helpers
     const Val *lookupObjectMethod(const GCobj *obj, sref methodname);
 

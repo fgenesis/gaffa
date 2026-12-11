@@ -1,0 +1,44 @@
+-- Calling a method of an 'any' whose value isn't known: picked at runtime by the value's type, among the methods
+-- of that name visible at the call (locally declared ones, imports, externs; array/table family functions)
+### builtin method of the value's type
+func anysize(any a) return a:len()
+uint n = anysize("abc")
+### mutable any
+any a := "x"
+uint n = a:len()
+### locally declared method
+type P = {x=0}
+func P:get() -> uint return self.x
+func f(any a) -> uint return a:get()
+### local and builtin method of the same name, same return type
+func uint:len() -> uint return self
+func f(any a) -> uint return a:len()
+### return types differ: the call gives any
+func uint:len() -> float return 1.0
+func f(any a) return a:len()
+any r = f(1)
+### a result of type any goes into a typed var with a runtime check
+func uint:len() -> float return 1.0
+func f(any a) -> float return a:len()
+### method with an argument
+func uint:add(uint n) -> uint return self + n
+func f(any a) -> uint return a:add(2)
+### array and table family functions
+func f(any a) return a:__getindex(0)
+any? v = f([1])
+### local method used from a closure
+func uint:dbl() -> uint return self + self
+var g = func(any a) -> uint return a:dbl()
+### a method that doesn't take the arguments is left out (warning)
+func uint:len(uint k) -> uint return k
+func f(any a) -> uint return a:len()
+### local method declared in an inner block
+func f(any a) -> uint
+{
+    func uint:twice() -> uint return self + self
+    return a:twice()
+}
+### several results
+func uint:pair() -> uint, uint return self, self
+func string:pair() -> uint, uint return 1, 2
+func f(any a) -> uint, uint return a:pair()

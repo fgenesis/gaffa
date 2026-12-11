@@ -913,6 +913,26 @@ static void reg_test(RTReg& r)
     r.regfunc(NULL, "__testmod", u_testmod, uint1, 1, symtab_uint, 2, FuncInfo::Pure);
 }
 
+const DFunc *dispatchLookup(const TypeRegistry& tr, const Table& tab, const Val& self)
+{
+    const GCobj *obj = self.asAnyObj();
+    const DType *dt = obj ? obj->dtype : tr.asObj(self.type); // objects always use the base DType
+    if(!dt)
+        return NULL;
+    Val f;
+    if(tab.find(Val(const_cast<DType*>(dt)), f))
+        return f.asFunc();
+    Type k, v;
+    Type family = PRIMTYPE_NOTYPE;
+    if(dt->tid != PRIMTYPE_ARRAY && tr.arrayElem(dt->tid) != PRIMTYPE_NOTYPE)
+        family = PRIMTYPE_ARRAY;
+    else if(dt->tid != PRIMTYPE_TABLE && tr.tableKV(dt->tid, &k, &v))
+        family = PRIMTYPE_TABLE;
+    if(family != PRIMTYPE_NOTYPE && tab.find(Val(tr.asObj(family)), f))
+        return f.asFunc();
+    return NULL;
+}
+
 void rtinit(SymTable& syms, GC& gc, StringPool& sp, TypeRegistry& tr)
 {
     RTReg r = { gc, sp, tr, syms };

@@ -1,0 +1,35 @@
+-- Names and keys that select a symbol or member must be known at compile time: method names (obj:[k]()),
+-- namespace keys (T::[k], T[k]), struct field names (p[k]). Indexing any is an error either way.
+### typed self, runtime method name
+string s := "len"
+var x = "a":[s]()
+### any self, runtime method name
+any a := "a"
+string s := "len"
+var x = a:[s]()
+### any-typed method name
+any m := "len"
+var x = "a":[m]()
+### namespace, runtime key
+string s := "len"
+var f = string::[s]
+### type value indexed, runtime key
+string s := "len"
+var f = string[s]
+### struct, runtime key
+type P = {x=0}
+P p = {x=1}
+string k := "x"
+var v = p[k]
+### struct, runtime key, write
+type P = {x=0}
+P p := {x=1}
+string k := "x"
+p[k] = 2
+### any, runtime key
+any a := "a"
+string k := "x"
+var v = a[k]
+### any, constant key
+any a := "a"
+var v = a.x

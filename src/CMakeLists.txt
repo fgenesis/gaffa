@@ -30,6 +30,9 @@ set(src
     symstore.h
     mlir.cpp
     mlir.h
+    mlir_imp.cpp
+    mlir_fold.cpp
+    mlir_io.cpp
     mlir_debug.cpp
     mlir_debug.h
     gaimpdbg.cpp

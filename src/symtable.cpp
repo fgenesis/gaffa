@@ -71,6 +71,18 @@ void SymTable::importFrom(GC& gc, const SymTable& o)
     }
 }
 
+void SymTable::visitNamespaced(sref key, NamespaceVisitor f, void *ud) const
+{
+    const tsize n = tab.size();
+    for(tsize i = 0; i < n; ++i)
+    {
+        const Val k = tab.keyat(i); // not a real Val, see addToNamespace()
+        const Type ns = (Type)k.u.opaque;
+        if((sref)k.type == key && ns != PRIMTYPE_NORETURN) // NORETURN: plain symbols, see addSymbol()
+            f(ud, ns, tab.values().dynamicLookup(i));
+    }
+}
+
 const Val *SymTable::lookupObjectMethod(const GCobj* obj, sref methodname)
 {
     Type t = obj->dtype->tid;

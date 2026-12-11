@@ -86,6 +86,13 @@ enum MLCmd
     _ML_UVAR, // Unresolved identifier // special; replaced before type analysis
     _ML_ERROR, // Error (p[0] = message). If encountered after folding, the tree isn't sound and no code can be generated.
                // p[1] != 0: a fold-time exception (eg. division by zero), p[1] is its plain message; '??' captures it.
+    _ML_DISPATCH, // expr (0) [2, table, locals] -- made by folding: the funcexpr of an ML_MTHCALL on 'any' (a:m()).
+                  // The method is picked at runtime by self's type, among the methods 'm' visible at the call.
+                  // table: constant Table(type, func) of those from imports and externs; locals: list of
+                  // [type (constant), method (var ref)] pairs of locally declared ones (func T:m); each type is in
+                  // only one of them. Lookup: self's exact type in both, then (only in the table) its type family
+                  // (array, table) for a specialized Array(T) / Table(K, V); see dispatchLookup(). Not found:
+                  // RTE_NOT_CALLABLE. exprtype: func(any, args) -> rets, as the call uses it.
 };
 
 /*
@@ -109,6 +116,8 @@ MUL PLUS CALL 1 2 -3 PLUS a b 3 4
 union MLNode;
 
 bool mlirIsStmt(MLCmd cmd); // also true for sinks: no value
+size_t mlirNumParams(MLCmd cmd);
+size_t mlirNumChildren(MLCmd cmd); // not for ML_LIST, use MLNode::numchildren()
 
 enum MLFuncFlags // must fit in a byte
 {
@@ -346,6 +355,11 @@ public:
     MLVar *getVarFromSymid(size_t symid);
 
     void visit(MLVisitorPre pre, MLVisitorPost post, void *ud);
+
+    // For folding: give node nodeidx n new children (cmd ML_LIST: a list of n; otherwise cmd's children, n ignored),
+    // appended to nodes[]; they inherit nodeidx's debug info. Returns the index of the first child.
+    // Reallocates nodes[]: pointers into it are invalid afterwards (visit() copes with that).
+    size_t addChildren(size_t nodeidx, MLCmd cmd, size_t n);
     void dump(BufSink *sink, const StringPool& sp, Options options) const;
 
     PodArray<MLNode> nodes;

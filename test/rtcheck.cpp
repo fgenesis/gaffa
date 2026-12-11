@@ -291,6 +291,38 @@ static void checkConstructors(Ctx& c)
     CHECK(call(c, tcall, v, Val(c.rt.tr.asObj(PRIMTYPE_UINT)), objval(t, PRIMTYPE_TABLE)) == RTE_NOT_CALLABLE);
 }
 
+// Method dispatch by runtime type (calling a method of 'any'): exact type first, then the container family
+static void checkDispatch(Ctx& c)
+{
+    const DFunc *len = method(c, PRIMTYPE_STRING, "len");
+    const DFunc *aget = method(c, PRIMTYPE_ARRAY, "__getindex");
+    const DFunc *ait1 = method(c, PRIMTYPE_ARRAY, "__iter1");
+    CHECK(len && aget && ait1);
+    if(!(len && aget && ait1))
+        return;
+    TypeRegistry& tr = c.rt.tr;
+    const Type af = tr.mkarray(PRIMTYPE_FLOAT), au = tr.mkarray(PRIMTYPE_UINT);
+    Table *tab = Table::GCNew(c.rt.gc, PRIMTYPE_TYPE, PRIMTYPE_FUNC);
+    tab->set(c.rt.gc, Val(tr.asObj(PRIMTYPE_STRING)), Val(const_cast<DFunc*>(len)));
+    tab->set(c.rt.gc, Val(tr.asObj(PRIMTYPE_ARRAY)), Val(const_cast<DFunc*>(aget)));
+    tab->set(c.rt.gc, Val(tr.asObj(af)), Val(const_cast<DFunc*>(ait1))); // exact entry beats the family
+
+    CHECK(dispatchLookup(tr, *tab, Val(_Str(c.rt.sp.put("abc").id))) == len);
+    CHECK(dispatchLookup(tr, *tab, Val(uint(1))) == NULL);
+
+    DArray *a = DArray::GCNew(c.rt.gc, 1, PRIMTYPE_UINT);
+    a->dtype = tr.asObj(au);
+    CHECK(dispatchLookup(tr, *tab, objval(a, PRIMTYPE_ARRAY)) == aget); // Array(uint) -> array
+    a->dtype = tr.asObj(af);
+    CHECK(dispatchLookup(tr, *tab, objval(a, PRIMTYPE_ARRAY)) == ait1); // Array(float) has its own
+    a->dtype = tr.asObj(PRIMTYPE_ARRAY);
+    CHECK(dispatchLookup(tr, *tab, objval(a, PRIMTYPE_ARRAY)) == aget); // the generic array itself
+
+    Table *t = Table::GCNew(c.rt.gc, PRIMTYPE_STRING, PRIMTYPE_UINT);
+    t->dtype = tr.asObj(tr.mktable(PRIMTYPE_STRING, PRIMTYPE_UINT));
+    CHECK(dispatchLookup(tr, *tab, objval(t, PRIMTYPE_TABLE)) == NULL); // no table entry
+}
+
 int main()
 {
     Ctx c;
@@ -305,6 +337,7 @@ int main()
     checkString(c);
     checkStruct(c);
     checkConstructors(c);
+    checkDispatch(c);
 
     printf("%s: %d checks, %d failed\n", fails ? "FAILED" : "OK", checks, fails);
     return fails ? 1 : 0;

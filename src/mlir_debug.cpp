@@ -70,6 +70,7 @@ static const char *cmdName(MLCmd cmd)
         case _ML_UPVAL:    return "upval";
         case _ML_LOCAL:    return "local";
         case _ML_FUNCIDX:  return "funcidx";
+        case _ML_DISPATCH: return "dispatch";
         case _ML_EMPTY:    return "empty";
         case _ML_DEAD:     return "DEAD";
         case _ML_VAL:      return "val";
@@ -101,6 +102,21 @@ static void printVal(const Runtime& rt, const Val& v)
                 printf(" %s", rt.sp.lookup(d.name).s);
             if(d.linestart != u32(-1))
                 printf(" (line %u)", (unsigned)d.linestart);
+            break;
+        }
+        case PRIMTYPE_TABLE: // shallow: nested tables aren't expanded
+        {
+            const Table *t = static_cast<const Table*>(v.asAnyObj());
+            printf("{");
+            for(tsize i = 0; i < t->size(); ++i)
+            {
+                const Val k = t->keyat(i), e = t->values().dynamicLookup(i);
+                printf("%s[", i ? ", " : "");
+                if(k.type == PRIMTYPE_TABLE) printf("<table>"); else printVal(rt, k);
+                printf("] = ");
+                if(e.type == PRIMTYPE_TABLE) printf("<table>"); else printVal(rt, e);
+            }
+            printf("}");
             break;
         }
         default:
@@ -296,8 +312,14 @@ void mlirDebugDump(const MLIR& ml, const Runtime& rt, unsigned flags)
             const MLNode *node = &ml.nodes[it.idx];
             printNode(ml, rt, node, it.depth, flags);
 
-            const size_t nch = node->numchildren();
-            const u32 first = nch ? (u32)ml.indexOf(node->firstChild()) : 0;
+            size_t nch = node->numchildren();
+            u32 first = nch ? (u32)ml.indexOf(node->firstChild()) : 0;
+            if(node->m.cmd == _ML_FUNCIDX && node->m.p[0] < ml.funcs.size()) // split off: its body is still there
+            {
+                const MLFunc& f = ml.funcs[node->m.p[0]];
+                nch = f.node.m.chOffs ? mlirNumChildren(ML_FUNC) : 0;
+                first = u32(f.myidx + f.node.m.chOffs);
+            }
             for(size_t i = nch; i--; )
             {
                 Item c = { u32(first + i), it.depth + 1 };

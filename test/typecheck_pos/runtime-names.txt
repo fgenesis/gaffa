@@ -1,0 +1,18 @@
+-- Names and keys that select a symbol or member: constants and vars with known values are fine.
+-- Indexing a table with a runtime key is ordinary indexing (its [] function is known).
+### constant method name
+var x = "a":["len"]()
+### known method name
+var n = "len"
+var x = "a":[n]()
+### constant namespace key
+var f = string::["len"]
+### known struct key
+type P = {x=0}
+P p = {x=1}
+var k = "x"
+uint v = p[k]
+### table with runtime key is fine (its [] is known)
+var t = {x=1}
+string k := "x"
+uint? v = t[k]

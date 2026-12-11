@@ -18,9 +18,11 @@
 */
 
 
-// The hashes in these are unused dummy values
-static const Dedup::HBlock NullBlock = { {NULL, 0}, 0, {0}, Dedup::LONG_BIT };
-static const Dedup::HBlock EmptyBlock = { {(const char*)&NullBlock, 0}, 0, {0}, Dedup::LONG_BIT };
+// The hashes in these are unused dummy values. Both are long blocks: get() returns their mb.
+// The empty block points at NullBlock's zero bytes, so an empty string is 0-terminated.
+// Fields: mb, h, pad, extraBytesToFree, x
+static const Dedup::HBlock NullBlock = { {NULL, 0}, 0, {0}, 0, Dedup::LONG_BIT };
+static const Dedup::HBlock EmptyBlock = { {(const char*)&NullBlock, 0}, 0, {0}, 0, Dedup::LONG_BIT };
 
 enum { INITIAL_ELEMS = 32 };
 
